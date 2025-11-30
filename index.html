@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mood Journal App</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background: linear-gradient(180deg, #4f7cff, #8fd6ff);
+            color: #fff;
+        }
+
+        .page {
+            display: none;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .active {
+            display: block;
+        }
+
+        h1,
+        h2 {
+            text-align: center;
+        }
+
+        input,
+        textarea,
+        select {
+            width: 100%;
+            padding: 12px;
+            margin-top: 8px;
+            border-radius: 10px;
+            border: none;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 12px;
+            border-radius: 10px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            background: #fff;
+            color: #000;
+        }
+
+        .entry {
+            background: rgba(255, 255, 255, 0.25);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 10px;
+        }
+
+        nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            background: rgba(0, 0, 0, .3);
+            display: flex;
+        }
+
+        nav button {
+            flex: 1;
+            border-radius: 0;
+            background: rgba(255, 255, 255, 0.6);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- HOME -->
+    <div class="page active" id="home">
+        <h1>Mood Journal</h1>
+        <p style="text-align:center;">Choose a section below:</p>
+        <button onclick="go('journal')">Write Journal</button>
+        <button onclick="go('advice')">Get Advice</button>
+        <button onclick="go('analysis')">Weekly Analysis</button>
+        <button onclick="go('theme')">Themes</button>
+        <button onclick="go('entries')">View Entries</button>
+    </div>
+
+    <!-- JOURNAL -->
+    <div class="page" id="journal">
+        <h2>New Journal Entry</h2>
+
+        <label>I’m thankful for…</label>
+        <input id="gratitudeInput" placeholder="I’m thankful for…" />
+
+        <label>My Mood</label>
+        <select id="moodSelect">
+            <option value="very_happy">Very Happy</option>
+            <option value="happy">Happy</option>
+            <option value="neutral">Neutral</option>
+            <option value="sad">Sad</option>
+            <option value="very_sad">Very Sad</option>
+        </select>
+
+        <label>Notes</label>
+        <textarea id="notesInput" placeholder="I’m expecting to…"></textarea>
+
+        <button onclick="saveEntry()">Save Entry</button>
+        <button onclick="go('home')">Back</button>
+    </div>
+
+    <!-- ENTRIES -->
+    <div class="page" id="entries">
+        <h2>Your Journal Entries</h2>
+        <div id="entryList"></div>
+        <button onclick="go('home')">Back</button>
+    </div>
+
+    <!-- ADVICE PAGE -->
+    <div class="page" id="advice">
+        <h2>Mood Advice</h2>
+
+        <label>Select Your Mood</label>
+        <select id="adviceMood">
+            <option value="very_happy">Very Happy</option>
+            <option value="happy">Happy</option>
+            <option value="neutral">Neutral</option>
+            <option value="sad">Sad</option>
+            <option value="very_sad">Very Sad</option>
+        </select>
+
+        <button onclick="showAdvice()">Get Advice</button>
+
+        <div id="adviceBox" style="margin-top:20px; font-size:18px;"></div>
+
+        <button onclick="go('home')">Back</button>
+    </div>
+
+    <!-- WEEKLY ANALYSIS -->
+    <div class="page" id="analysis">
+        <h2>Weekly Mood Analysis</h2>
+        <div id="analysisBox"></div>
+        <button onclick="go('home')">Back</button>
+    </div>
+
+    <!-- THEMES -->
+    <div class="page" id="theme">
+        <h2>Select Theme</h2>
+        <button onclick="setTheme('blue')">Blue Sky</button>
+        <button onclick="setTheme('purple')">Purple Dream</button>
+        <button onclick="setTheme('sunset')">Sunset Glow</button>
+        <button onclick="setTheme('forest')">Forest Green</button>
+        <button onclick="go('home')">Back</button>
+    </div>
+
+    <script>
+        /* PAGE SWITCHING */
+        function go(page) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(page).classList.add('active');
+
+            if (page === "entries") loadEntries();
+            if (page === "analysis") buildAnalysis();
+        }
+
+        /* STORAGE */
+        let entries = JSON.parse(localStorage.getItem("entries") || "[]");
+
+        /* SAVE ENTRY */
+        function saveEntry() {
+            const gratitude = document.getElementById("gratitudeInput").value;
+            const mood = document.getElementById("moodSelect").value;
+            const notes = document.getElementById("notesInput").value;
+
+            const entry = {
+                id: Date.now(),
+                mood,
+                gratitude,
+                notes,
+                date: new Date().toLocaleDateString()
+            };
+
+            entries.unshift(entry);
+            localStorage.setItem("entries", JSON.stringify(entries));
+
+            alert("Saved!");
+            go("home");
+        }
+
+        /* LOAD ENTRIES */
+        function loadEntries() {
+            const box = document.getElementById("entryList");
+            box.innerHTML = "";
+
+            if (entries.length === 0) {
+                box.innerHTML = "<p>No entries yet.</p>";
+                return;
+            }
+
+            entries.forEach(e => {
+                const div = document.createElement("div");
+                div.className = "entry";
+                div.innerHTML = `
+      <strong>${e.date}</strong><br>
+      <b>Thankful for:</b> ${e.gratitude}<br>
+      <b>Mood:</b> ${e.mood}<br>
+      <p>${e.notes}</p>
+    `;
+                box.appendChild(div);
+            });
+        }
+
+        /* ADVICE LISTS */
+        const advices = {
+            very_happy: [
+                "Share your joy with someone today.",
+                "Write down what made your day great.",
+                "Use this energy to plan something exciting.",
+                "Do something kind for someone.",
+                "Capture the moment in your journal.",
+                "Celebrate this feeling with music.",
+                "Try to stay mindful and present.",
+                "Go for a walk and enjoy the weather.",
+                "Tell yourself you're doing amazing.",
+                "Use this momentum to work on a goal."
+            ],
+            happy: [
+                "Reflect on what made you feel good today.",
+                "Spend time with people you care about.",
+                "Keep a gratitude habit.",
+                "Enjoy a hobby you love.",
+                "Let yourself relax and enjoy the moment.",
+                "Celebrate small wins.",
+                "Smile at someone today.",
+                "Try something fun or creative."
+            ],
+            neutral: [
+                "Take a deep breath and ground yourself.",
+                "Small steps count—do one productive thing.",
+                "Check in with your body—how does it feel?",
+                "Drink water and stretch.",
+                "You don’t need to force emotions.",
+                "Take a calm walk.",
+                "Listen to soft music.",
+                "Think about something you look forward to."
+            ],
+            sad: [
+                "You’re doing your best—it's okay to rest.",
+                "Talk to someone you trust.",
+                "Write your feelings without judging them.",
+                "Take a warm shower and breathe.",
+                "Watch something comforting.",
+                "Do something simple and kind for yourself.",
+                "Your feelings are valid.",
+                "Step outside for fresh air."
+            ],
+            very_sad: [
+                "Please take things slowly—be gentle with yourself.",
+                "Reach out to someone supportive.",
+                "Write your emotions down safely.",
+                "Ground yourself with deep breaths.",
+                "Drink water and sit somewhere calm.",
+                "Do one small positive action.",
+                "It's okay to ask for help.",
+                "You deserve care and rest."
+            ]
+        };
+
+        /* SHOW ADVICE */
+        function showAdvice() {
+            const mood = document.getElementById("adviceMood").value;
+            const list = advices[mood];
+            const random = list[Math.floor(Math.random() * list.length)];
+
+            document.getElementById("adviceBox").innerHTML = random;
+        }
+
+        /* WEEKLY ANALYSIS */
+        function buildAnalysis() {
+            if (entries.length === 0) {
+                document.getElementById("analysisBox").innerHTML = "No data yet.";
+                return;
+            }
+
+            const last7 = entries.slice(0, 7);
+            const count = { very_happy: 0, happy: 0, neutral: 0, sad: 0, very_sad: 0 };
+
+            last7.forEach(e => count[e.mood]++);
+
+            const topMood = Object.keys(count).reduce((a, b) => count[a] > count[b] ? a : b);
+
+            document.getElementById("analysisBox").innerHTML = `
+    <p><b>Last 7 Days:</b></p>
+    <p>Most common mood: <b>${topMood}</b></p>
+    <p>Total entries this week: ${last7.length}</p>
+  `;
+        }
+
+        /* THEMES */
+        function setTheme(theme) {
+            if (theme === "blue") {
+                document.body.style.background = "linear-gradient(180deg, #4f7cff, #8fd6ff)";
+            }
+            if (theme === "purple") {
+                document.body.style.background = "linear-gradient(180deg, #7d2cff, #d08cff)";
+            }
+            if (theme === "sunset") {
+                document.body.style.background = "linear-gradient(180deg, #ff7a3d, #ffbb6b)";
+            }
+            if (theme === "forest") {
+                document.body.style.background = "linear-gradient(180deg, #2b7a2f, #a5e37a)";
+            }
+        }
+    </script>
+
+</body>
+
+</html>
